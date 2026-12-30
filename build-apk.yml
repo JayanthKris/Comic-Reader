@@ -1,0 +1,65 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Create the Android project
+        run: npx cap add android
+
+      - name: Generate app icon and splash screen
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#ffd60a' --splashBackgroundColor '#0e0e1a' --splashBackgroundColorDark '#0e0e1a' || echo "Icon generation skipped, using default icon"
+
+      - name: Sync web files and plugins
+        run: npx cap sync android
+
+      - name: Build the APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk ComicCinema.apk
+
+      - name: Keep the APK as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ComicCinema-apk
+          path: ComicCinema.apk
+
+      - name: Publish it on the Releases page
+        uses: ncipollo/release-action@v1
+        with:
+          tag: latest
+          name: Comic Cinema (latest build)
+          body: |
+            Download **ComicCinema.apk** below and open it on your Android phone.
+            See the README for first-time setup (allow installs from your browser, then add a free Gemini key in the app's Settings).
+          artifacts: ComicCinema.apk
+          allowUpdates: true
+          replacesArtifacts: true
+          makeLatest: true
+          token: ${{ secrets.GITHUB_TOKEN }}
