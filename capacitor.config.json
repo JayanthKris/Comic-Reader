@@ -1,0 +1,7 @@
+{
+  "appId": "com.comiccinema.app",
+  "appName": "Comic Cinema",
+  "webDir": "www",
+  "backgroundColor": "#0e0e1a",
+  "server": { "androidScheme": "https" }
+}
